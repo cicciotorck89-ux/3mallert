@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12233f">
+<link rel="manifest" href="manifest.webmanifest">
+<title>3M Alert</title>
+<style>
+:root{--navy:#12233f;--blue:#2864d7;--bg:#f3f6fb;--ink:#17243a;--muted:#718096;--line:#e4eaf2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:16px system-ui,-apple-system,sans-serif;color:var(--ink)}
+header{background:linear-gradient(135deg,#12233f,#244d83);color:white;padding:25px 18px 22px;border-radius:0 0 25px 25px}
+.top{display:flex;justify-content:space-between;align-items:center}.brand{font-size:25px;font-weight:800;letter-spacing:.2px}.tag{font-size:12px;color:#d7e4f7;margin-top:3px}
+main{max-width:760px;margin:auto;padding:16px 14px 100px}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:18px}
+.stat{background:#ffffff20;border:1px solid #ffffff30;padding:12px;border-radius:14px}.stat b{display:block;font-size:24px}.stat span{font-size:11px;color:#d7e4f7}
+h2{font-size:18px;margin:22px 2px 12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.tile,.panel,.item{background:white;border:1px solid var(--line);border-radius:17px;padding:15px;box-shadow:0 3px 12px #1a33500a}
+.tile{min-height:112px;text-align:left;cursor:pointer}.tile .ico{font-size:25px}.tile strong{display:block;margin:7px 0 3px}.muted{font-size:12px;color:var(--muted)}
+button{border:0;border-radius:12px;padding:12px 15px;background:var(--blue);color:white;font-weight:700;font-size:14px;cursor:pointer}
+button.secondary{background:#eaf0fa;color:#24456f}button.danger{background:#fff0f0;color:#b42318}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.item{display:flex;gap:12px;align-items:center;margin:9px 0;cursor:pointer}.thumb{width:74px;height:64px;object-fit:cover;border-radius:11px;background:#edf1f7}.item .grow{flex:1;min-width:0}.item strong{display:block}.pill{font-size:11px;border-radius:20px;padding:5px 8px;background:#fff2d7;color:#895800;white-space:nowrap}
+input,select,textarea{width:100%;padding:12px;border:1px solid #d8e0eb;border-radius:11px;font:inherit;background:white;margin:5px 0 12px}
+label{font-size:13px;font-weight:700}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hidden{display:none!important}
+.back{background:transparent;color:#24456f;padding:7px 0}.doc{padding:10px;border:1px dashed #b9c7da;border-radius:12px;margin:8px 0;font-size:13px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:10px 5px calc(10px + env(safe-area-inset-bottom));z-index:5}
+nav button{background:transparent;color:#53657c;padding:8px;font-size:12px}nav button.active{color:var(--blue);background:#edf3ff}
+small.note{display:block;color:var(--muted);line-height:1.45;margin-top:12px}
+@media(max-width:430px){.formgrid{grid-template-columns:1fr}.summary{gap:6px}.stat{padding:10px}.stat b{font-size:21px}}
+</style>
+</head>
+<body>
+<header><div class="top"><div><div class="brand">3M Alert</div><div class="tag">Tutto sotto controllo.</div></div><div style="font-size:27px">🔔</div></div>
+<div class="summary"><div class="stat"><b id="total">0</b><span>SCADENZE</span></div><div class="stat"><b id="soon">0</b><span>ENTRO 30 GIORNI</span></div><div class="stat"><b id="late">0</b><span>SCADUTE</span></div></div></header>
+<main>
+<section id="home">
+<h2>Le tue cartelle</h2><div class="grid">
+<button class="tile" onclick="openCategory('Veicoli')"><span class="ico">🚗</span><strong>Veicoli</strong><span class="muted">Auto, moto e mezzi 3M</span></button>
+<button class="tile" onclick="openCategory('Casa')"><span class="ico">🏠</span><strong>Casa</strong><span class="muted">Luce, gas, utenze</span></button>
+<button class="tile" onclick="openCategory('Azienda 3M')"><span class="ico">🏪</span><strong>Azienda 3M</strong><span class="muted">Contratti e attrezzature</span></button>
+<button class="tile" onclick="openCategory('Varie')"><span class="ico">📁</span><strong>Varie</strong><span class="muted">Qualsiasi altra scadenza</span></button>
+</div>
+<div class="actions"><button onclick="newEntry()">＋ Aggiungi scheda</button><button class="secondary" onclick="exportData()">Esporta backup</button><button class="secondary" onclick="$('importFile').click()">Importa backup</button><input id="importFile" type="file" accept="application/json,.json" class="hidden" onchange="importData(event)"></div>
+<h2>Prossime scadenze</h2><div id="upcoming"></div>
+<small class="note">Versione iniziale: i dati sono salvati su questo dispositivo/browser. Usa “Esporta backup” per conservarne una copia.</small>
+</section>
+<section id="category" class="hidden"><button class="back" onclick="show('home')">← Home</button><h2 id="catTitle"></h2><div class="actions"><button onclick="newEntry(currentCategory)">＋ Aggiungi</button></div><div id="entries"></div></section>
+<section id="editor" class="hidden"><button class="back" onclick="show(currentCategory?'category':'home')">← Indietro</button><h2 id="editorTitle">Nuova scheda</h2>
+<form id="entryForm">
+<label>Categoria</label><select id="categoryInput"><option>Veicoli</option><option>Casa</option><option>Azienda 3M</option><option>Varie</option></select>
+<label>Nome / titolo</label><input id="name" required placeholder="Es. Camion 3M – revisione">
+<div class="formgrid"><div><label>Marca / riferimento (facoltativo)</label><input id="reference" placeholder="Es. Iveco, SIM, luce"></div><div><label>Targa / codice (facoltativo)</label><input id="plate" placeholder="Es. AB123CD"></div></div>
+<div class="actions" style="justify-content:space-between;align-items:center"><label>Scadenze di questa scheda</label><button type="button" class="secondary" onclick="addDeadlineField()">＋ Aggiungi scadenza</button></div><div id="deadlineFields"></div>
+<label>Note</label><textarea id="notes" rows="3" placeholder="Dettagli, compagnia, numero contratto..."></textarea>
+<label>Foto del mezzo o documento (facoltativa)</label><input id="photo" type="file" accept="image/*">
+<div id="photoPreview"></div><div class="actions"><button type="submit">Salva</button><button type="button" class="secondary" onclick="show(currentCategory?'category':'home')">Annulla</button></div>
+</form><small class="note">Puoi inserire tutte le scadenze che vuoi nella stessa scheda. Il nome è libero: assicurazione, bollo, revisione, tagliando o qualsiasi altra cosa.</small></section>
+<section id="detail" class="hidden"><button class="back" onclick="show(currentCategory?'category':'home')">← Indietro</button><div id="detailBody"></div></section>
+</main>
+<nav><button class="active" onclick="show('home')">⌂<br>Home</button><button onclick="openCategory('Veicoli')">🚗<br>Veicoli</button><button onclick="newEntry()">＋<br>Aggiungi</button><button onclick="show('home');document.getElementById('upcoming').scrollIntoView({behavior:'smooth'})">▦<br>Scadenze</button></nav>
+<script>
+let data=JSON.parse(localStorage.getItem('3m-alert-data')||'[]'), currentCategory='', editing=null, selectedPhoto='';
+// Aggiorna automaticamente le vecchie schede: la scadenza esistente viene conservata.
+data=data.map(x=>({...x,deadlines:Array.isArray(x.deadlines)?x.deadlines:(x.date?[{id:'d'+x.id,name:'Scadenza iniziale',date:x.date,reminder:x.reminder||'7'}]:[])}));
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem('3m-alert-data',JSON.stringify(data));renderHome()}
+function addDeadlineField(value={}){const wrap=document.createElement('div');wrap.className='panel deadline-field';wrap.style.margin='9px 0';wrap.innerHTML=`<label>Nome della scadenza</label><input class="dl-name" required placeholder="Es. Assicurazione, Bollo, Revisione..." value="${esc(value.name||'')}"><label>Data di scadenza</label><input class="dl-date" type="date" value="${esc(value.date||'')}"><label>Avvisami</label><select class="dl-reminder"><option value="30">30 giorni prima</option><option value="15">15 giorni prima</option><option value="7">7 giorni prima</option><option value="1">1 giorno prima</option><option value="0">Nessun anticipo</option></select><div class="actions"><button type="button" class="danger" onclick="this.closest('.deadline-field').remove()">Rimuovi scadenza</button></div>`;wrap.querySelector('.dl-reminder').value=String(value.reminder??'7');$('deadlineFields').appendChild(wrap)}
+function readDeadlines(){return [...document.querySelectorAll('.deadline-field')].map(el=>({id:'d'+Date.now()+Math.random().toString(16).slice(2),name:el.querySelector('.dl-name').value.trim(),date:el.querySelector('.dl-date').value,reminder:el.querySelector('.dl-reminder').value})).filter(d=>d.name)}
+function show(id){['home','category','editor','detail'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
+function days(d){if(!d)return null;return Math.ceil((new Date(d+'T00:00:00')-new Date(new Date().toDateString()))/86400000)}
+function allDeadlines(){return data.flatMap(x=>(x.deadlines||[]).filter(d=>d.date).map(d=>({...d,parentId:x.id,parentName:x.name,category:x.category})));}
+function renderHome(){let dates=allDeadlines();$('total').textContent=dates.length;$('soon').textContent=dates.filter(x=>days(x.date)>=0&&days(x.date)<=30).length;$('late').textContent=dates.filter(x=>days(x.date)<0).length;let upcoming=dates.sort((a,b)=>a.date.localeCompare(b.date)).slice(0,8);$('upcoming').innerHTML=upcoming.length?upcoming.map(x=>deadlineRow(x)).join(''):'<div class="panel muted">Nessuna scadenza inserita. Aggiungi la tua prima scadenza.</div>'}
+function deadlineRow(x){let d=days(x.date),label=d<0?'Scaduta da '+Math.abs(d)+' gg':d===0?'Scade oggi':'Tra '+d+' giorni';return `<div class="item" onclick="detail('${x.parentId}')"><div class="grow"><strong>${esc(x.name)} — ${esc(x.parentName)}</strong><span class="muted">${esc(x.category)} · ${fmt(x.date)}</span></div><span class="pill">${label}</span></div>`}
+function row(x){return `<div class="item" onclick="detail('${x.id}')"><div class="grow"><strong>${esc(x.name)}</strong><span class="muted">${esc(x.category)} · ${(x.deadlines||[]).length} scadenze</span></div></div>`}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmt(s){return s?new Date(s+'T00:00:00').toLocaleDateString('it-IT'):'Data non impostata'}
+function openCategory(c){currentCategory=c;$('catTitle').textContent=c;$('entries').innerHTML=data.filter(x=>x.category===c).map(x=>`<div class="item" onclick="detail('${x.id}')">${x.photo?`<img class="thumb" src="${x.photo}">`:'<div class="thumb" style="display:grid;place-items:center;font-size:25px">📄</div>'}<div class="grow"><strong>${esc(x.name)}</strong><span class="muted">${esc(x.reference||'')} ${esc(x.plate||'')} · ${(x.deadlines||[]).length} scadenze</span></div></div>`).join('')||'<div class="panel muted">Cartella vuota. Premi “Aggiungi” per inserire il primo elemento.</div>';show('category')}
+function newEntry(cat=''){editing=null;selectedPhoto='';$('entryForm').reset();$('editorTitle').textContent='Nuova scheda';$('categoryInput').value=cat||'Veicoli';$('photoPreview').innerHTML='';$('deadlineFields').innerHTML='';addDeadlineField();currentCategory=cat||'';show('editor')}
+$('photo').addEventListener('change',e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{selectedPhoto=r.result;$('photoPreview').innerHTML=`<img src="${selectedPhoto}" style="max-width:130px;border-radius:12px">`};r.readAsDataURL(f)});
+$('entryForm').addEventListener('submit',e=>{e.preventDefault();let obj={id:editing||String(Date.now()),category:$('categoryInput').value,name:$('name').value,reference:$('reference').value,plate:$('plate').value,deadlines:readDeadlines(),notes:$('notes').value,photo:selectedPhoto||(editing?data.find(x=>x.id===editing)?.photo:'')};if(editing)data=data.map(x=>x.id===editing?obj:x);else data.push(obj);save();currentCategory=obj.category;openCategory(obj.category)});
+function detail(id){let x=data.find(y=>y.id===id);if(!x)return;currentCategory=x.category;let ds=x.deadlines||[];$('detailBody').innerHTML=`<h2>${esc(x.name)}</h2>${x.photo?`<img src="${x.photo}" style="width:100%;max-height:230px;object-fit:contain;background:white;border-radius:14px">`:''}<div class="panel"><p><b>Cartella:</b> ${esc(x.category)}</p><p><b>Riferimento:</b> ${esc(x.reference||'—')}</p><p><b>Targa / codice:</b> ${esc(x.plate||'—')}</p><p><b>Note:</b><br>${esc(x.notes||'—')}</p></div><h2>Scadenze (${ds.length})</h2>${ds.length?ds.map(d=>`<div class="panel" style="margin:9px 0"><b>${esc(d.name)}</b><p>Data: ${fmt(d.date)}</p><p>Promemoria: ${esc(d.reminder||'7')} giorni prima</p></div>`).join(''):'<div class="panel muted">Nessuna scadenza inserita.</div>'}<div class="actions"><button onclick="editEntry('${id}')">Modifica scheda e scadenze</button><button class="secondary" onclick="addDeadlineToEntry('${id}')">＋ Aggiungi scadenza</button><button class="danger" onclick="removeEntry('${id}')">Elimina scheda</button></div>`;show('detail')}
+function addDeadlineToEntry(id){editEntry(id);addDeadlineField()}
+function editEntry(id){let x=data.find(y=>y.id===id);editing=id;selectedPhoto=x.photo||'';$('editorTitle').textContent='Modifica scheda';$('categoryInput').value=x.category;$('name').value=x.name;$('reference').value=x.reference||'';$('plate').value=x.plate||'';$('notes').value=x.notes||'';$('deadlineFields').innerHTML='';(x.deadlines||[]).forEach(d=>addDeadlineField(d));if(!(x.deadlines||[]).length)addDeadlineField();$('photoPreview').innerHTML=selectedPhoto?`<img src="${selectedPhoto}" style="max-width:130px;border-radius:12px">`:'';show('editor')}
+function removeEntry(id){if(confirm('Eliminare questa scheda?')){data=data.filter(x=>x.id!==id);save();openCategory(currentCategory)}}
+function exportData(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup-3m-alert.json';a.click();URL.revokeObjectURL(a.href)}
+function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let imported=JSON.parse(r.result);if(!Array.isArray(imported))throw new Error('Formato non valido');if(!confirm('Importare il backup? I dati attualmente presenti in questa versione verranno sostituiti.'))return;data=imported.map(x=>({...x,deadlines:Array.isArray(x.deadlines)?x.deadlines:(x.date?[{id:'d'+x.id,name:'Scadenza iniziale',date:x.date,reminder:x.reminder||'7'}]:[])}));save();alert('Backup importato correttamente.');}catch(err){alert('Impossibile importare il file. Seleziona un backup 3M Alert valido.')}finally{e.target.value=''}};r.readAsText(f)}
+renderHome();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
